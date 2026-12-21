@@ -102,16 +102,14 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v0
+        working-directory: src
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          projectPath: src
-          release: false
-          uploadArtifact: false
-          args: --config src-tauri/tauri.conf.json
+          CI: true
+        run: bun run tauri build --config src-tauri/tauri.conf.json
 
       - name: Collect release assets
         shell: bash
@@ -121,7 +119,7 @@ jobs:
           echo "=== bundle files ==="
           find src/src-tauri/target/release/bundle -type f | sort || true
           echo "=== copy ==="
-          find src/src-tauri/target/release/bundle -type f -exec cp -fv {} dist/ \; || true
+          find src/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.AppImage" -o -name "*.AppImage.tar.gz" -o -name "*.deb" -o -name "*.rpm" -o -name "*.nsis.zip" -o -name "*.msi.zip" -o -name "*.sig" \) -exec cp -fv {} dist/ \;
           rm -f dist/control.tar.gz dist/data.tar.gz dist/debian-binary
           echo "=== dist ==="
           ls -la dist
