@@ -458,6 +458,59 @@ for (const wf of ['.github/workflows/release.yml', '.github/workflows/manifest.y
 }
 
 // The panel strings come from the fork, not from upstream, so every public locale needs them.
+// --- Branding leftovers (name/logo) ---
+for (const [rel, pairs] of Object.entries({
+  'src/components/Titlebar.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+    ['<span className="tb-name">MILLIDA LAUNCHER</span>', '<span className="tb-name">MILIFORK</span>'],
+  ],
+  'src/components/BootUpdate.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+    [": 'Millida Launcher'}</div>", ": 'MiliFork Launcher'}</div>"],
+  ],
+  'src/components/BrandLogo.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+  ],
+  'src/components/Welcome.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+  ],
+  'src/modals/Settings.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+  ],
+  'src/screens/ClassicHome.tsx': [
+    ["heroEyebrow = 'Millida Launcher'", "heroEyebrow = 'MiliFork Launcher'"],
+  ],
+  'src/screens/HostingManage.tsx': [
+    ["e.currentTarget.src = '/millida-logo.svg'", "e.currentTarget.src = '/milifork-logo.svg'"],
+  ],
+  'src/lib/launch.ts': [
+    ["? `Nick: ${nick}` : 'Millida Launcher'", "? `Nick: ${nick}` : 'MiliFork Launcher'"],
+  ],
+  'src/state/login.ts': [
+    ["clientName: 'Millida Launcher'", "clientName: 'MiliFork Launcher'"],
+  ],
+  'src/lib/diag.ts': [
+    ["Millida Launcher", "MiliFork Launcher"],
+  ],
+})) {
+  const pth = file(rel);
+  if (!fs.existsSync(pth)) continue;
+  patchFile(pth, (s) => {
+    for (const [a, b] of pairs) s = replaceAllSafe(s, a, b);
+    return s;
+  });
+}
+// ensure public logo exists
+{
+  const logoSrc = file('brand/milifork-logo.svg');
+  const pubLogo = file('public/milifork-logo.svg');
+  if (fs.existsSync(logoSrc)) {
+    fs.mkdirSync(path.dirname(pubLogo), { recursive: true });
+    fs.copyFileSync(logoSrc, pubLogo);
+    console.log('copied brand/milifork-logo.svg -> public/milifork-logo.svg');
+  }
+}
+
 applyNetLogTranslations(fs, path, root, (m) => console.log(m));
 
 console.log('sanitize: done');
