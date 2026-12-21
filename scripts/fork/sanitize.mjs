@@ -489,6 +489,11 @@ for (const [rel, pairs] of Object.entries({
   'src/state/login.ts': [
     ["clientName: 'Millida Launcher'", "clientName: 'MiliFork Launcher'"],
   ],
+  'src/modals/Settings.tsx': [
+    ['src="/millida-logo.svg"', 'src="/milifork-logo.svg"'],
+    ["/releases/tag/v' + ver", "/releases/tag/milifork-v' + ver"],
+    ['https://github.com/millida/launcher/releases', 'https://github.com/ggshnikk-sudo/MiliFork/releases'],
+  ],
   'src/lib/diag.ts': [
     ["Millida Launcher", "MiliFork Launcher"],
   ],
