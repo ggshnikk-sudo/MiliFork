@@ -40,11 +40,11 @@ function sha256(file) {
 const files = walk(assetsDir).filter((p) => fs.statSync(p).isFile());
 const byName = new Map(files.map((p) => [path.basename(p), p]));
 
-function pick(preds) {
+function pickSigned(preds) {
   for (const pred of preds) {
     for (const p of files) {
-      const name = path.basename(p).toLowerCase();
-      if (pred.test(name)) return p;
+      const name = path.basename(p);
+      if (pred.test(name.toLowerCase()) && byName.get(name + '.sig')) return p;
     }
   }
   return null;
@@ -52,13 +52,13 @@ function pick(preds) {
 
 // Tauri v2 updater artifacts: prefer updater bundles (.nsis.zip / .AppImage.tar.gz), then raw installers.
 const mapping = {
-  'windows-x86_64': pick([
+  'windows-x86_64': pickSigned([
     /x64-setup\.nsis\.zip$/i,
     /x64_en-us\.msi\.zip$/i,
     /x64-setup\.exe$/i,
     /x64_en-us\.msi$/i,
   ]),
-  'linux-x86_64': pick([
+  'linux-x86_64': pickSigned([
     /amd64\.appimage\.tar\.gz$/i,
     /x86_64\.appimage\.tar\.gz$/i,
     /amd64\.appimage$/i,
