@@ -1,0 +1,166 @@
+﻿name: Fork Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: 'Upstream Millida Launcher tag (e.g. v2.26.0)'
+        required: false
+        type: string
+  push:
+    tags:
+      - 'milifork-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      upstream_tag: ${{ steps.resolve.outputs.upstream_tag }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Checkout fork overlay
+        uses: actions/checkout@v4
+
+      - name: Resolve upstream tag
+        id: resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.upstream_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG=$(node -e "const c=require('./scripts/fork/config.json'); process.stdout.write(c.upstream.tag)")
+          fi
+          VERSION="${TAG#v}"
+          echo "upstream_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x86_64
+          - os: ubuntu-22.04
+            target: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout fork overlay
+        uses: actions/checkout@v4
+        with:
+          path: fork
+
+      - name: Checkout upstream tag
+        uses: actions/checkout@v4
+        with:
+          repository: millida/launcher
+          ref: ${{ needs.prepare.outputs.upstream_tag }}
+          path: src
+
+      - name: Apply fork overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R fork/scripts src/
+          cp -R fork/brand src/
+          if [ -d fork/overlay ]; then cp -R fork/overlay/. src/; fi
+          mkdir -p src/.github/workflows
+          # keep upstream CI only if present; remove upstream release workflows
+          rm -f src/.github/workflows/release.yml src/.github/workflows/manifest.yml src/.github/workflows/manifest-public.yml || true
+          cd src
+          node scripts/fork/sanitize.mjs scripts/fork/config.json
+          node scripts/fork/audit.mjs
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src/src-tauri -> target
+
+      - name: Install Linux deps
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libayatana-appindicator3-dev
+
+      - name: Install frontend deps
+        working-directory: src
+        run: bun install --frozen-lockfile
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: src
+          release: false
+          uploadArtifact: false
+          args: --config src-tauri/tauri.conf.json
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          find src/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.sig' -o -name '*.tar.gz' -o -name '*.zip' \) -exec cp {} dist/ \;
+          ls -la dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: milifork-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork overlay
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts/milifork-release
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -la artifacts/milifork-release
+
+      - name: Generate latest.json
+        env:
+          FORK_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          node scripts/fork/build-manifest.mjs --assets-dir artifacts/milifork-release --out artifacts/milifork-release/latest.json
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: milifork-v${{ needs.prepare.outputs.version }}
+          name: MiliFork v${{ needs.prepare.outputs.version }}
+          body: |
+            Automated clean fork build from upstream `${{ needs.prepare.outputs.upstream_tag }}`.
+
+            - No official Millida updater endpoints.
+            - No autostart/telemetry reporting.
+            - Fork-owned updater signature and manifest.
+          files: |
+            artifacts/milifork-release/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.FORK_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}

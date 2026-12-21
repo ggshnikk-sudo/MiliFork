@@ -1,0 +1,46 @@
+{
+  "upstream": {
+    "repo": "millida/launcher",
+    "tag": "v2.26.0",
+    "tagEnv": "UPSTREAM_TAG"
+  },
+  "fork": {
+    "repo": "ggshnikk-sudo/MiliFork",
+    "productName": "MiliFork Launcher",
+    "binaryName": "milifork-launcher",
+    "identifier": "net.milifork.launcher",
+    "homepage": "https://github.com/ggshnikk-sudo/MiliFork",
+    "publisher": "MiliFork",
+    "copyright": "© 2026 MiliFork",
+    "deepLinkSchemes": [
+      "milifork",
+      "millida"
+    ]
+  },
+  "release": {
+    "manifestUrl": "https://github.com/ggshnikk-sudo/MiliFork/releases/latest/download/latest.json",
+    "publicKey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU0ODQ4QjBFOTQ0NkUzQUUKUldTdTQwYVVEb3VFNUlNbUVVZ2lsdzdOcjhlb2dDTUFHT0JJcWdxaG0yckxCNXNDQXlxaFUxTGYK",
+    "assetsDir": "artifacts/milifork-release"
+  },
+  "relay": {
+    "catalogUrl": "https://milifork-catalog-relay.i3667563.workers.dev",
+    "downloadUrl": "https://milifork-download-relay.i3667563.workers.dev/dl",
+    "mrPath": "/launcher/mr",
+    "cfPath": "/launcher/cf",
+    "accountOrigins": [
+      "https://api.millida.net",
+      "https://api.millida.trade"
+    ]
+  },
+  "brand": {
+    "svg": "brand/milifork-logo.svg",
+    "png": "brand/icon.png",
+    "ico": "brand/icon.ico",
+    "icns": "brand/icon.icns"
+  },
+  "secrets": {
+    "updaterPrivateKey": "TAURI_SIGNING_PRIVATE_KEY",
+    "updaterPrivateKeyPassword": "TAURI_SIGNING_PRIVATE_KEY_PASSWORD",
+    "releaseToken": "FORK_RELEASE_TOKEN"
+  }
+}

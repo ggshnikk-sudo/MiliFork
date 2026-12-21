@@ -1,0 +1,11 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>MiliFork</title>
+  <desc>A teal beveled tile with a white two-pronged mark. A fork, not a copied letter.</desc>
+  <path d="M196 0H828L1024 196V828L828 1024H196L0 828V196L196 0Z" fill="#2DD4BF"/>
+  <path d="M232 0H792L1024 232V792L792 1024H232L0 792V232L232 0Z" fill="#10182B"/>
+  <path d="M410 196H614V266H410V196ZM410 758H614V828H410V758Z" fill="#0A101E"/>
+  <path d="M262 286H358V536H262V286ZM464 220H560V536H464V220ZM666 286H762V536H666V286ZM262 510H762V606H262V510ZM430 606H594L568 830H456L430 606Z" fill="#F4F7FB"/>
+  <path d="M464 510H560V606H464V510Z" fill="#10182B"/>
+  <path d="M498 544H526V572H498V544Z" fill="#2DD4BF"/>
+  <path d="M196 0H828L1024 196V828L828 1024H196L0 828V196L196 0Z" stroke="#0A101E" stroke-opacity="0.35" stroke-width="24"/>
+</svg>
