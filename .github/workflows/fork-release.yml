@@ -118,7 +118,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          find src/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.sig' -o -name '*.tar.gz' -o -name '*.zip' \) -exec cp {} dist/ \;
+          find src/src-tauri/target/release/bundle -type f \( \
+            -name '*.exe' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \
+            -o -name '*.AppImage.tar.gz' -o -name '*.nsis.zip' -o -name '*.msi.zip' -o -name '*.sig' \
+          \) -print -exec cp -f {} dist/ \;
+          # also pick up signatures/update bundles if tauri-action placed them outside bundle/
+          find src/src-tauri/target/release -maxdepth 4 -type f \( -name '*.nsis.zip' -o -name '*.nsis.zip.sig' -o -name '*.AppImage.tar.gz' -o -name '*.AppImage.tar.gz.sig' -o -name '*.msi.zip' -o -name '*.msi.zip.sig' \) -print -exec cp -f {} dist/ \; || true
+          # remove junk copied from inside deb packages
+          rm -f dist/control.tar.gz dist/data.tar.gz dist/debian-binary
           ls -la dist
 
       - name: Upload artifacts

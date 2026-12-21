@@ -41,36 +41,51 @@ const files = walk(assetsDir).filter((p) => fs.statSync(p).isFile());
 const byName = new Map(files.map((p) => [path.basename(p), p]));
 
 function pick(preds) {
-  for (const p of files) {
-    const name = path.basename(p).toLowerCase();
-    if (preds.some((re) => re.test(name))) return p;
+  for (const pred of preds) {
+    for (const p of files) {
+      const name = path.basename(p).toLowerCase();
+      if (pred.test(name)) return p;
+    }
   }
   return null;
 }
 
+// Tauri v2 updater artifacts: prefer updater bundles (.nsis.zip / .AppImage.tar.gz), then raw installers.
 const mapping = {
-  'windows-x86_64': pick([/x64-setup\.exe$/i, /x64_en-us\.msi$/i, /windows.*x64.*\.exe$/i]),
-  'linux-x86_64': pick([/amd64\.appimage$/i, /x86_64\.appimage$/i]),
+  'windows-x86_64': pick([
+    /x64-setup\.nsis\.zip$/i,
+    /x64_en-us\.msi\.zip$/i,
+    /x64-setup\.exe$/i,
+    /x64_en-us\.msi$/i,
+  ]),
+  'linux-x86_64': pick([
+    /amd64\.appimage\.tar\.gz$/i,
+    /x86_64\.appimage\.tar\.gz$/i,
+    /amd64\.appimage$/i,
+    /x86_64\.appimage$/i,
+  ]),
 };
 
 const platforms = {};
 for (const [key, file] of Object.entries(mapping)) {
   if (!file) continue;
-  const sigFile = byName.get(path.basename(file) + '.sig');
+  const base = path.basename(file);
+  const sigFile = byName.get(base + '.sig');
   if (!sigFile) {
-    console.error(`build-manifest: missing signature for ${path.basename(file)}`);
+    console.error(`build-manifest: missing signature for ${base}`);
+    console.error(`build-manifest: available files: ${[...byName.keys()].sort().join(', ')}`);
     process.exit(1);
   }
-  const assetName = path.basename(file);
   platforms[key] = {
     signature: fs.readFileSync(sigFile, 'utf8').trim(),
-    url: `https://github.com/${repo}/releases/latest/download/${assetName}`,
+    url: `https://github.com/${repo}/releases/latest/download/${encodeURIComponent(base)}`,
     sha256: sha256(file),
   };
 }
 
 if (!Object.keys(platforms).length) {
   console.error('build-manifest: no platform assets found (expected signed Windows/Linux artifacts)');
+  console.error(`build-manifest: available files: ${[...byName.keys()].sort().join(', ')}`);
   process.exit(1);
 }
 
