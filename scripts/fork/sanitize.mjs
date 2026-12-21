@@ -149,6 +149,8 @@ patchFile(file('src-tauri/tauri.conf.json'), (t) => {
   // updater endpoints
   t = replaceRegex(t, /"endpoints": \[[\s\S]*?\n\s*\],/, `"endpoints": [\n        "${manifestUrl}"\n      ],`, 'updater endpoints');
   t = replaceRegex(t, /"pubkey": "[^"]+"/, `"pubkey": "${pub}"`, 'updater pubkey');
+
+  t = replaceRegex(t, /"createUpdaterArtifacts":\s*(true|false|"v1Compatible")/, '"createUpdaterArtifacts": true', 'createUpdaterArtifacts');
   // CSP: replace millida storage/modrinth specifics with relay + forgecdn, keep millida api for auth
   const oldCsp = /connect-src 'self' ipc: http:\/\/ipc\.localhost https:\/\/api\.millida\.net wss:\/\/api\.millida\.net https:\/\/api\.millida\.trade wss:\/\/api\.millida\.trade https:\/\/api\.modrinth\.com https:\/\/cdn\.modrinth\.com https:\/\/millida\.net https:\/\/launcher-storage\.millida\.net https:\/\/[\w.-]*\.r2\.cloudflarestorage\.com https:\/\/s3\.amazonaws\.com https:\/\/github\.com https:\/\/objects\.githubusercontent\.com https:\/\/api\.github\.com https:\/\/raw\.githubusercontent\.com/g;
   // simpler: targeted replacements
